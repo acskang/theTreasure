@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Certificates - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div>
+            <div class="eyebrow">Treasure Certificates</div>
+            <h1 class="display-6 fw-bold mb-1">인증서 관리</h1>
+            <p class="text-muted mb-0">퀘스트 맵에 연결할 Voucher를 만들고, 맵 연동 상태와 Explorer 성공 인증서를 관리합니다.</p>
+        </div>
+        <div class="d-flex align-items-start">
+            <button class="button-treasure" type="button" data-bs-toggle="modal" data-bs-target="#treasureCreateModal">
+                인증서 생성하기
+            </button>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="treasureCreateModal" tabindex="-1" aria-labelledby="treasureCreateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <div>
+                        <div class="eyebrow">Certificate Reward</div>
+                        <h2 class="modal-title h4" id="treasureCreateModalLabel">인증서 생성하기</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted">보물 이미지 관리 화면에서 먼저 만든 보물 이미지를 선택해 인증서/보상을 만듭니다.</p>
+                    {{ treasure_form.as_p }}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="button-secondary" data-bs-dismiss="modal">취소</button>
+                    <button class="button-treasure" type="submit">인증서/보상 만들기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<section class="page-section">
+    <div class="section-title">
+        <h2 class="h4">Voucher 목록</h2>
+        <span class="text-muted">퀘스트 맵에 연결되면 발급된 Voucher로 처리됩니다</span>
+    </div>
+    <div class="table-responsive table-card-mobile">
+        <table class="table data-table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Treasure image</th>
+                    <th>Certificate image</th>
+                    <th>Estimated value</th>
+                    <th>Expires days</th>
+                    <th>Linked map</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for treasure in treasures %}
+                <tr>
+                    <td data-label="Title">{{ treasure.title }}</td>
+                    <td data-label="Treasure image">
+                        {% if treasure.treasure_image %}
+                            <img src="{{ treasure.treasure_image.image.url }}" alt="{{ treasure.treasure_image.title }}" class="thumb">
+                        {% else %}
+                            <span class="text-muted">없음</span>
+                        {% endif %}
+                    </td>
+                    <td data-label="Certificate image">
+                        {% if treasure.certificate_image %}
+                            <img src="{{ treasure.certificate_image.url }}" alt="{{ treasure.title }} 인증서 이미지" class="thumb">
+                        {% else %}
+                            <span class="text-muted">없음</span>
+                        {% endif %}
+                    </td>
+                    <td data-label="Estimated value">{% if treasure.estimated_value %}{{ treasure.estimated_value }}원{% else %}-{% endif %}</td>
+                    <td data-label="Expires days">{{ treasure.expires_days }}</td>
+                    <td data-label="Linked map">{% if treasure.quest_map %}{{ treasure.quest_map.title }}{% else %}<span class="text-muted">Maps에서 선택 가능</span>{% endif %}</td>
+                    <td data-label="Status">
+                        {% if treasure.quest_map %}
+                            {% include "games/includes/status_badge.html" with status="ISSUED" %}
+                        {% else %}
+                            {% include "games/includes/status_badge.html" with status="DRAFT" %}
+                        {% endif %}
+                    </td>
+                    <td data-label="Created">{{ treasure.created_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="8"><div class="empty-state">아직 만든 Voucher가 없습니다. 보물을 먼저 등록한 뒤 Voucher를 생성하세요.</div></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="page-section">
+    <div class="section-title">
+        <h2 class="h4">Explorer 성공 인증서</h2>
+        <span class="text-muted">Explorer 발견 승인 후 생성되는 사용/교환 내역</span>
+    </div>
+    <div class="table-responsive table-card-mobile">
+        <table class="table data-table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Quest</th>
+                    <th>Treasure</th>
+                    <th>Owner</th>
+                    <th>Status</th>
+                    <th>Issued</th>
+                    <th>Expires</th>
+                    <th>Redeemed</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for certificate in certificates %}
+                <tr>
+                    <td data-label="Code"><code class="code-chip">{{ certificate.certificate_code }}</code></td>
+                    <td data-label="Quest">{{ certificate.game.title }}</td>
+                    <td data-label="Treasure">{{ certificate.treasure.title }}</td>
+                    <td data-label="Owner">{{ certificate.owner.username }}</td>
+                    <td data-label="Status">{% include "games/includes/status_badge.html" with status=certificate.status %}</td>
+                    <td data-label="Issued">{{ certificate.issued_at|date:"Y-m-d H:i" }}</td>
+                    <td data-label="Expires">{{ certificate.expires_at|date:"Y-m-d H:i" }}</td>
+                    <td data-label="Redeemed">{{ certificate.redeemed_at|date:"Y-m-d H:i"|default:"-" }}</td>
+                    <td data-label="Actions">
+                        {% if certificate.status == "ISSUED" %}
+                            <form method="post" action="{% url 'games:certificate_redeem' certificate.id %}">
+                                {% csrf_token %}
+                                <button class="button-compact button-treasure" type="submit" onclick="return confirm('이 인증서를 사용 완료 처리할까요?')">사용 완료</button>
+                            </form>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="9"><div class="empty-state">아직 Explorer 성공 인증서가 없습니다. Explorer 발견 신고를 승인하면 사용/교환 내역이 생성됩니다.</div></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+    {% if treasure_form.errors %}
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                const modalElement = document.getElementById("treasureCreateModal");
+                if (modalElement && window.bootstrap) {
+                    window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
+                }
+            });
+        </script>
+    {% endif %}
+{% endblock %}

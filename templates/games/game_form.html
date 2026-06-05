@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Create Quest - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="eyebrow">New Quest</div>
+    <h1 class="display-6 fw-bold mb-1">새 퀘스트 만들기</h1>
+    <p class="text-muted mb-0">Maps 화면에서 만든 퀘스트 맵을 선택해 퀘스트를 만듭니다. Voucher는 퀘스트 맵에 연결된 항목이 자동 사용됩니다.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="page-section">
+    {% csrf_token %}
+    <h2 class="h4 mb-3">Quest</h2>
+    {{ game_form.non_field_errors }}
+    <p>{{ game_form.title.label_tag }} {{ game_form.title }} {{ game_form.title.errors }}</p>
+    <p>{{ game_form.description.label_tag }} {{ game_form.description }} {{ game_form.description.errors }}</p>
+    <p>{{ game_form.participation_type.label_tag }} {{ game_form.participation_type }} {{ game_form.participation_type.errors }}</p>
+    <p>{{ game_form.max_explorers.label_tag }} {{ game_form.max_explorers }} {{ game_form.max_explorers.errors }}</p>
+    <p>{{ game_form.audience_enabled.label_tag }} {{ game_form.audience_enabled }} {{ game_form.audience_enabled.errors }}</p>
+    <p>
+        {{ game_form.first_hint_jigsaw_template.label_tag }}
+        {{ game_form.first_hint_jigsaw_template }}
+        {% if game_form.first_hint_jigsaw_template.help_text %}<span class="helptext">{{ game_form.first_hint_jigsaw_template.help_text }}</span>{% endif %}
+        {{ game_form.first_hint_jigsaw_template.errors }}
+    </p>
+    <div>
+        <button type="submit" class="button">Create Draft</button>
+        <a class="button-secondary" href="{% url 'games:jigsaw_hint_create' %}">퀘스트 맵 만들기</a>
+        <a class="button-secondary" href="{% url 'games:game_list' %}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

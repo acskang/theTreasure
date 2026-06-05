@@ -1,0 +1,51 @@
+{% with value=status|stringformat:"s" %}
+<span class="status-pill status-{{ value }}">
+    {{ value }} ·
+    {% if value == "DRAFT" %}작성 중
+    {% elif value == "ANNOUNCED" %}공표됨
+    {% elif value == "IN_PROGRESS" %}진행 중
+    {% elif value == "COMPLETED" %}종료됨
+    {% elif value == "CANCELLED" %}취소됨
+    {% elif value == "REQUESTED" %}요청됨
+    {% elif value == "APPROVED" %}승인됨
+    {% elif value == "REJECTED" %}거절됨
+    {% elif value == "PUBLISHED" %}공개됨
+    {% elif value == "ARCHIVED" %}보관됨
+    {% elif value == "GENERATED" %}조각 생성됨
+    {% elif value == "CONFIRMED" %}확정됨
+    {% elif value == "SUBMITTED" %}제출됨
+    {% elif value == "RESPONDED" %}응답됨
+    {% elif value == "ISSUED" %}발급됨
+    {% elif value == "REDEEMED" %}사용 완료
+    {% elif value == "EXPIRED" %}만료됨
+    {% elif value == "FIRST_HINT" %}첫 힌트
+    {% elif value == "EXTRA_HINT" %}추가 조각
+    {% elif value == "MANUAL" %}수동 공개
+    {% elif value == "SYSTEM" %}시스템
+    {% elif value == "ACTIVE" %}사용 중
+    {% elif value == "MATCH" %}자동 일치
+    {% elif value == "NOT_MATCH" %}불일치
+    {% elif value == "UNCERTAIN" %}확인 필요
+    {% elif value == "GAME_ANNOUNCED" %}퀘스트 공표
+    {% elif value == "GAME_STARTED" %}퀘스트 시작
+    {% elif value == "PARTICIPATION_REQUESTED" %}참가 신청
+    {% elif value == "PARTICIPATION_APPROVED" %}참가 승인
+    {% elif value == "PARTICIPATION_REJECTED" %}참가 거절
+    {% elif value == "FIRST_HINT_PUBLISHED" %}첫 힌트 공개
+    {% elif value == "HINT_REQUESTED" %}힌트 요청
+    {% elif value == "HINT_RESPONDED" %}힌트 응답
+    {% elif value == "TREASURE_CLAIM_SUBMITTED" %}발견 신고
+    {% elif value == "TREASURE_CLAIM_APPROVED" %}발견 승인
+    {% elif value == "TREASURE_REFERENCE_PHOTO_UPLOADED" %}기준 사진 업로드
+    {% elif value == "TREASURE_CLAIM_AUTO_VERIFIED" %}자동 검증
+    {% elif value == "TREASURE_CLAIM_AUTO_APPROVED" %}자동 승인
+    {% elif value == "TREASURE_CLAIM_VERIFICATION_UNCERTAIN" %}검증 보류
+    {% elif value == "TREASURE_CLAIM_VERIFICATION_FAILED" %}검증 실패
+    {% elif value == "TREASURE_CERTIFICATE_ISSUED" %}인증서 발급
+    {% elif value == "TREASURE_CERTIFICATE_REDEEMED" %}인증서 사용
+    {% elif value == "GAME_COMPLETED" %}퀘스트 종료
+    {% elif value == "GAME_CANCELLED" %}퀘스트 취소
+    {% else %}상태
+    {% endif %}
+</span>
+{% endwith %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Respond Hint Request - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="eyebrow">Extra Hint Response</div>
+    <h1 class="display-6 fw-bold mb-1">추가 힌트 응답</h1>
+    <p class="text-muted mb-0">응답 힌트를 작성하고, 필요하면 요청한 Explorer에게 퍼즐 조각 1개를 추가 공개합니다.</p>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <section class="page-section">
+            <h2 class="h4 mb-3">Request summary</h2>
+            <div class="info-card p-3">
+                <div class="eyebrow">Explorer</div>
+                <h3 class="h5">{{ hint_request.participation.explorer.username }}</h3>
+                <div class="mt-2">{% include "games/includes/status_badge.html" with status=hint_request.status %}</div>
+                <hr>
+                <div>{{ hint_request.request_message|linebreaksbr }}</div>
+            </div>
+        </section>
+
+        {% if jigsaw_template and jigsaw_pieces %}
+            <section class="page-section">
+                <h2 class="h4 mb-3">Already unlocked pieces</h2>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for item in jigsaw_pieces %}
+                        {% if item.is_unlocked %}
+                            <span class="status-pill status-FIRST_HINT">#{{ item.piece.piece_index }} · 이미 공개됨</span>
+                        {% endif %}
+                    {% empty %}
+                        <span class="text-muted">공개된 조각이 없습니다.</span>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <section class="page-section">
+                <h2 class="h4 mb-3">Response text/image form</h2>
+                {{ form.as_p }}
+            </section>
+
+            {% if jigsaw_template and jigsaw_pieces %}
+                <section class="page-section">
+                    <div class="section-title">
+                        <h2 class="h4">Jigsaw piece selector</h2>
+                        <span class="text-muted">선택은 optional, 최대 1개</span>
+                    </div>
+                    {% if has_locked_jigsaw_pieces %}
+                        <div class="jigsaw-grid" style="grid-template-columns: repeat({{ jigsaw_template.grid_size }}, minmax(72px, 1fr));">
+                            {% for item in jigsaw_pieces %}
+                                <label class="jigsaw-piece {% if item.is_unlocked %}unlocked{% endif %}">
+                                    <input type="radio" name="jigsaw_piece" value="{{ item.piece.id }}" {% if item.is_unlocked %}disabled{% endif %}>
+                                    {% if item.piece.image %}
+                                        <img src="{{ item.piece.image.url }}" alt="조각 {{ item.piece.piece_index }}">
+                                    {% endif %}
+                                    <span class="small d-block mt-1">#{{ item.piece.piece_index }} · r{{ item.piece.row }} c{{ item.piece.col }}</span>
+                                    {% if item.is_unlocked %}
+                                        <span class="status-pill status-FIRST_HINT mt-1">이미 공개됨</span>
+                                    {% endif %}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">이 Explorer에게 공개할 수 있는 남은 조각이 없습니다.</div>
+                    {% endif %}
+                </section>
+            {% endif %}
+
+            <section class="page-section">
+                <button type="submit" class="button">힌트 보내기</button>
+                <a class="button-secondary" href="{% url 'games:game_detail' hint_request.game.id %}">취소</a>
+            </section>
+        </form>
+    </div>
+</div>
+{% endblock %}

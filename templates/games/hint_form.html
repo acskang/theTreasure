@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="eyebrow">First Hint</div>
+    <h1 class="display-6 fw-bold mb-1">{{ title }}</h1>
+    <p class="text-muted mb-0">직접 이미지 업로드 또는 확정된 직소퍼즐 힌트를 첫 번째 힌트로 등록합니다.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="page-section">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div>
+        <button type="submit" class="button">등록</button>
+        <a class="button-secondary" href="{% url 'games:game_detail' game.id %}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

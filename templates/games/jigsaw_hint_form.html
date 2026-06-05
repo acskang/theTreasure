@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}퀘스트 맵 만들기 - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="eyebrow">Quest Map</div>
+    <h1 class="display-6 fw-bold mb-1">퀘스트 맵 만들기</h1>
+    <p class="text-muted mb-0">Voucher를 선택하고 이미지를 업로드하면 저장 즉시 3x3~6x6 조각이 자동 생성됩니다. 맵과 Voucher는 1:1로 연결됩니다.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="page-section">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div>
+        <button type="submit" class="button">저장</button>
+        <a class="button-secondary" href="{% url 'games:jigsaw_hint_list' %}">취소</a>
+    </div>
+</form>
+{% endblock %}

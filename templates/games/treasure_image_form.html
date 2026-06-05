@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="eyebrow">Treasure</div>
+    <h1 class="display-6 fw-bold mb-1">{{ title }}</h1>
+    <p class="text-muted mb-0">등록된 보물 이미지는 인증서/보상 생성 시 1대1로 연결됩니다.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="page-section">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-field">
+        {{ form.title.label_tag }}
+        {{ form.title }}
+        {{ form.title.errors }}
+    </div>
+    <div class="form-field">
+        {{ form.image.label_tag }}
+        <div class="file-preview-field">
+            <div>
+                {{ form.image }}
+                {% if form.image.help_text %}<span class="helptext">{{ form.image.help_text }}</span>{% endif %}
+                {{ form.image.errors }}
+            </div>
+            <div class="treasure-image-preview" aria-live="polite">
+                <img
+                    id="treasure-image-preview"
+                    {% if image and image.image %}src="{{ image.image.url }}"{% endif %}
+                    alt="선택한 보물 이미지 미리보기"
+                    {% if not image or not image.image %}hidden{% endif %}
+                >
+                <span id="treasure-image-preview-empty" {% if image and image.image %}hidden{% endif %}>미리보기</span>
+            </div>
+        </div>
+    </div>
+    <div class="form-field">
+        {{ form.note.label_tag }}
+        {{ form.note }}
+        {{ form.note.errors }}
+    </div>
+    <button class="button" type="submit">저장</button>
+    <a class="button-secondary" href="{% url 'games:treasure_image_list' %}">목록</a>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("id_image");
+    const preview = document.getElementById("treasure-image-preview");
+    const empty = document.getElementById("treasure-image-preview-empty");
+    if (!input || !preview || !empty) return;
+
+    let objectUrl = null;
+    input.addEventListener("change", () => {
+        if (objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+            objectUrl = null;
+        }
+        const file = input.files && input.files[0];
+        if (!file) {
+            preview.hidden = true;
+            preview.removeAttribute("src");
+            empty.hidden = false;
+            return;
+        }
+        objectUrl = URL.createObjectURL(file);
+        preview.src = objectUrl;
+        preview.hidden = false;
+        empty.hidden = true;
+    });
+});
+</script>
+{% endblock %}

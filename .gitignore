@@ -1,0 +1,26 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+.env
+.venv/
+venv/
+env/
+
+# Runtime uploads and generated files
+media/
+staticfiles/
+schema.yml
+working.txt
+
+# Android / Gradle local state
+mobile/local.properties
+mobile/.gradle/
+mobile/.kotlin/
+mobile/**/build/
+
+# Tooling / OS
+.pytest_cache/
+.coverage
+.DS_Store

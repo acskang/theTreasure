@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}직소퍼즐 힌트 보관함 - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div>
+            <div class="eyebrow">Quest Maps</div>
+            <h1 class="display-6 fw-bold mb-1">퀘스트 맵 보관함</h1>
+            <p class="text-muted mb-0">Voucher와 연결한 이미지를 저장하면 조각이 자동 생성되고 퀘스트 맵으로 사용할 수 있습니다.</p>
+        </div>
+        <a class="button" href="{% url 'games:jigsaw_hint_create' %}">퀘스트 맵 만들기</a>
+    </div>
+</section>
+
+<section class="page-section">
+    <div class="table-responsive table-card-mobile">
+        <table class="table data-table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Voucher</th>
+                    <th>Status</th>
+                    <th>Grid size</th>
+                    <th>Original</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for template in templates %}
+                <tr>
+                    <td data-label="Title"><strong>{{ template.title }}</strong></td>
+                    <td data-label="Voucher">{% if template.voucher %}{{ template.voucher.title }}{% else %}<span class="text-muted">없음</span>{% endif %}</td>
+                    <td data-label="Status">{% include "games/includes/status_badge.html" with status=template.status %}</td>
+                    <td data-label="Grid size">{{ template.grid_size }}x{{ template.grid_size }}</td>
+                    <td data-label="Original">
+                        {% if template.original_image %}
+                            <img src="{{ template.original_image.url }}" alt="{{ template.title }} 원본" class="thumb">
+                        {% endif %}
+                    </td>
+                    <td data-label="Created">{{ template.created_at|date:"Y-m-d H:i" }}</td>
+                    <td data-label="Actions">
+                        <a class="button-compact button-secondary" href="{% url 'games:jigsaw_hint_detail' template.id %}">보기</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            아직 만든 퀘스트 맵이 없습니다. Voucher를 만들고 원본 이미지를 업로드해보세요.
+                            <div class="mt-2"><a class="button-compact button" href="{% url 'games:jigsaw_hint_create' %}">퀘스트 맵 만들기</a></div>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

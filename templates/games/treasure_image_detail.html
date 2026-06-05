@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}{{ image.title }} - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div>
+            <div class="eyebrow">Treasure Image</div>
+            <h1 class="display-6 fw-bold mb-1">{{ image.title }}</h1>
+            <p class="text-muted mb-0">{{ image.created_at|date:"Y-m-d H:i" }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+            <a class="button-secondary" href="{% url 'games:treasure_image_update' image.id %}">수정</a>
+            {% if not image.certificate_template %}
+                <form method="post" action="{% url 'games:treasure_image_delete' image.id %}">
+                    {% csrf_token %}
+                    <button class="button-danger" type="submit" onclick="return confirm('이 보물 이미지를 삭제할까요?')">삭제</button>
+                </form>
+            {% else %}
+                <span class="status-pill status-SYSTEM">인증서 연결됨 · 삭제 불가</span>
+            {% endif %}
+            <a class="button-secondary" href="{% url 'games:treasure_image_list' %}">목록</a>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="page-section">
+            <h2 class="h4 mb-3">Image</h2>
+            <img src="{{ image.image.url }}" class="img-fluid rounded border" alt="{{ image.title }}">
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="page-section">
+            <h2 class="h4 mb-3">Detail</h2>
+            <div class="info-card p-3">
+                <div class="eyebrow">Linked certificate</div>
+                {% if image.certificate_template %}
+                    <strong>{{ image.certificate_template.title }}</strong>
+                {% else %}
+                    <span class="text-muted">아직 인증서에 연결되지 않았습니다.</span>
+                {% endif %}
+                <hr>
+                <div>{{ image.note|default:"메모가 없습니다."|linebreaksbr }}</div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

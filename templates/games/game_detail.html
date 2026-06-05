@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}{{ game.title }} - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div>
+            <div class="eyebrow">Quest Command Room</div>
+            <h1 class="display-6 fw-bold mb-2">{{ game.title }}</h1>
+            <p class="text-muted mb-2">{{ game.description }}</p>
+            {% include "games/includes/status_badge.html" with status=game.status %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+            {% if game.status == "DRAFT" %}
+                <form method="post" action="{% url 'games:game_announce' game.id %}">{% csrf_token %}<button class="button" type="submit">퀘스트 공표</button></form>
+            {% elif can_start_game %}
+                <form method="post" action="{% url 'games:game_start' game.id %}">{% csrf_token %}<button class="button" type="submit">퀘스트 시작</button></form>
+            {% elif game.status == "IN_PROGRESS" %}
+                <a class="button" href="#claims">발견 신고 확인</a>
+            {% elif game.status == "COMPLETED" %}
+                <a class="button-treasure" href="#certificates">인증서 확인</a>
+            {% endif %}
+            {% if can_create_first_hint %}
+                <a class="button-secondary" href="{% url 'games:first_hint_create' game.id %}">첫 힌트 등록</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="page-section">
+            <h2 class="h4 mb-3">Quest summary</h2>
+            <div class="row g-3">
+                <div class="col-md-6"><div class="stat-card"><div class="label">참가 방식</div><div class="fw-bold">{{ game.participation_type }}</div></div></div>
+                <div class="col-md-6"><div class="stat-card"><div class="label">참가자</div><div class="fw-bold">{{ game.approved_count }} / {{ game.max_explorers }}</div></div></div>
+                <div class="col-md-6"><div class="stat-card"><div class="label">관전</div><div class="fw-bold">{{ game.audience_enabled|yesno:"허용,비허용" }}</div></div></div>
+                <div class="col-md-6"><div class="stat-card"><div class="label">생성</div><div class="fw-bold">{{ game.created_at|date:"Y-m-d H:i" }}</div></div></div>
+            </div>
+        </section>
+
+        <section class="page-section">
+            <h2 class="h4 mb-3">Treasure summary</h2>
+            <div class="info-card p-3">
+                <div class="d-flex justify-content-between gap-3 flex-wrap">
+                    <div>
+                        <h3 class="h5 mb-1">{{ game.treasure.title }}</h3>
+                        <p class="text-muted mb-2">{{ game.treasure.description }}</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="eyebrow">Voucher</div>
+                        {% if game.treasure.estimated_value %}<div class="text-muted">{{ game.treasure.estimated_value }}원</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-section">
+            <div class="section-title">
+                <h2 class="h4">퀘스트 맵</h2>
+                <span class="text-muted">이 퀘스트에 연결된 조각난 맵</span>
+            </div>
+            <div class="info-card p-3">
+                {% if quest_map and quest_map_pieces %}
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-2 mb-3">
+                        <div>
+                            <h3 class="h5 mb-1">{{ quest_map.title }}</h3>
+                            <div class="text-muted">{{ quest_map.grid_size }}x{{ quest_map.grid_size }} · {{ quest_map_pieces|length }} pieces</div>
+                        </div>
+                        <div class="quest-map-participant-buttons" aria-label="승인된 Explorer 퀘스트 맵">
+                            {% for participation in approved_participations %}
+                                <form method="post" action="{% url 'games:participation_unlock_map_pieces' participation.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="open_piece_ids" value="" data-jigsaw-open-piece-ids>
+                                    <button
+                                        class="button-compact {% if participation.pending_hint_request %}button-treasure quest-map-participant-button--pending{% else %}button-secondary{% endif %}"
+                                        type="submit"
+                                        {% if not participation.pending_hint_request %}disabled{% endif %}
+                                        title="{% if participation.pending_hint_request %}추가 힌트 요청에 맵 조각을 공개합니다.{% else %}처리할 추가 힌트 요청이 없습니다.{% endif %}"
+                                    >
+                                        {{ participation.explorer.username }}
+                                    </button>
+                                </form>
+                            {% endfor %}
+                        </div>
+                        {% include "games/includes/status_badge.html" with status=quest_map.status %}
+                    </div>
+                    <div class="jigsaw-grid" style="grid-template-columns: repeat({{ quest_map.grid_size }}, minmax(0, 1fr));">
+                        {% for piece in quest_map_pieces %}
+                            <div class="jigsaw-piece jigsaw-piece--covered" data-jigsaw-cover data-jigsaw-cover-key="quest-map-piece-{{ piece.id }}" data-jigsaw-piece-id="{{ piece.id }}">
+                                <img src="{{ piece.image.url }}" alt="조각 {{ piece.piece_index }} row {{ piece.row }} col {{ piece.col }}">
+                                <div class="jigsaw-cover" aria-hidden="true"></div>
+                                <button class="jigsaw-cover-button" type="button" aria-pressed="false" aria-label="조각 {{ piece.piece_index }} 열기">Open</button>
+                                <button class="jigsaw-confirm-button" type="button" aria-label="조각 {{ piece.piece_index }} 확정">Confirm</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% elif quest_map %}
+                    <div class="empty-state">이 퀘스트 맵에는 아직 생성된 조각이 없습니다.</div>
+                {% else %}
+                    <div class="empty-state">이 퀘스트에 연결된 퀘스트 맵이 없습니다.</div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="page-section">
+            <div class="section-title">
+                <h2 class="h4">Participants</h2>
+                <span class="text-muted">{{ game.approved_count }}명 승인</span>
+            </div>
+            <div class="table-responsive table-card-mobile">
+                <table class="table data-table table-sm mb-0 align-middle">
+                    <thead><tr><th>Explorer</th><th>Status</th><th>Requested</th><th>Action</th></tr></thead>
+                    <tbody>
+                    {% for participation in participations %}
+                        <tr>
+                            <td data-label="Explorer">{{ participation.explorer.username }}</td>
+                            <td data-label="Status">{% include "games/includes/status_badge.html" with status=participation.status %}</td>
+                            <td data-label="Requested">{{ participation.requested_at|date:"Y-m-d H:i" }}</td>
+                            <td data-label="Action">
+                                {% if game.status == "ANNOUNCED" and participation.status == "REQUESTED" %}
+                                    <form method="post" action="{% url 'games:participation_approve' participation.id %}" class="d-inline">{% csrf_token %}<input type="hidden" name="open_piece_ids" value="" data-jigsaw-open-piece-ids><button class="button-compact button" type="submit">승인</button></form>
+                                    <form method="post" action="{% url 'games:participation_reject' participation.id %}" class="d-inline">{% csrf_token %}<button class="button-compact button-danger" type="submit" onclick="return confirm('참가 신청을 거절할까요?')">거절</button></form>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4"><div class="empty-state">아직 참가 신청이 없습니다. 퀘스트를 공표하면 Explorer가 신청할 수 있습니다.</div></td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="page-section">
+            <div class="section-title">
+                <h2 class="h4">First Hint / Jigsaw Hint</h2>
+                {% if can_create_first_hint %}
+                    <a class="button-secondary button-compact" href="{% url 'games:first_hint_create' game.id %}">첫 힌트 등록</a>
+                {% endif %}
+            </div>
+            <div class="row g-3">
+                {% for hint in first_hints %}
+                    <div class="col-md-6">
+                        <div class="info-card p-3 h-100">
+                            {% include "games/includes/status_badge.html" with status=hint.status %}
+                            <h3 class="h5 mt-2">{{ hint.title }}</h3>
+                            <div>{{ hint.content_text|linebreaksbr }}</div>
+                            {% if hint.jigsaw_template %}
+                                <div class="mt-2">{% include "games/includes/status_badge.html" with status=hint.jigsaw_template.status %} <span class="text-muted">{{ hint.jigsaw_template.grid_size }}x{{ hint.jigsaw_template.grid_size }}</span></div>
+                            {% endif %}
+                            {% if hint.image %}<img src="{{ hint.image.url }}" class="img-fluid rounded border mt-3" alt="{{ hint.title }} 이미지">{% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12"><div class="empty-state">첫 번째 힌트가 없습니다. 퀘스트 시작 전 첫 힌트를 등록하세요.</div></div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="page-section">
+            <h2 class="h4 mb-3">Hint Requests</h2>
+            {% for hint_request in hint_requests %}
+                <div class="info-card p-3 mb-2">
+                    <div class="d-flex justify-content-between gap-2 flex-wrap">
+                        <div>{% include "games/includes/status_badge.html" with status=hint_request.status %} <strong>{{ hint_request.participation.explorer.username }}</strong></div>
+                        {% if hint_request.status == "REQUESTED" %}
+                            <a class="button-compact button" href="{% url 'games:hint_request_respond' hint_request.id %}">응답</a>
+                        {% endif %}
+                    </div>
+                    <div class="mt-2">{{ hint_request.request_message|linebreaksbr }}</div>
+                </div>
+            {% empty %}
+                <div class="empty-state">추가 힌트 요청이 없습니다.</div>
+            {% endfor %}
+        </section>
+
+        <section id="claims" class="page-section">
+            <h2 class="h4 mb-3">Treasure Claims</h2>
+            {% for claim in claims %}
+                <div class="info-card p-3 mb-2">
+                    <div class="d-flex justify-content-between gap-2 flex-wrap">
+                        <div>{% include "games/includes/status_badge.html" with status=claim.status %} <strong>{{ claim.participation.explorer.username }}</strong></div>
+                        {% if claim.status == "SUBMITTED" %}
+                            <div class="d-flex gap-2">
+                                <form method="post" action="{% url 'games:claim_approve' claim.id %}">{% csrf_token %}<button class="button-compact button" type="submit">승인</button></form>
+                                <form method="post" action="{% url 'games:claim_reject' claim.id %}">{% csrf_token %}<button class="button-compact button-danger" type="submit" onclick="return confirm('발견 신고를 거절할까요?')">거절</button></form>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="mt-2">{{ claim.claim_message|linebreaksbr }}</div>
+                    {% with verification=claim.verification %}
+                        {% if verification %}
+                            <div class="info-card p-3 mt-3">
+                                <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                                    <strong>자동 검증 결과</strong>
+                                    {% include "games/includes/status_badge.html" with status=verification.decision %}
+                                    {% if claim.status == "APPROVED" and verification.decision == "MATCH" %}
+                                        <span class="text-muted">자동 승인됨</span>
+                                    {% endif %}
+                                </div>
+                                <div class="row g-2 small">
+                                    <div class="col-sm-4"><strong>유사도</strong> {% if verification.similarity_score != None %}{{ verification.similarity_score|floatformat:2 }}{% else %}-{% endif %}</div>
+                                    <div class="col-sm-4"><strong>방식</strong> {{ verification.method }}</div>
+                                    <div class="col-sm-4"><strong>기준</strong> {{ verification.threshold_match|floatformat:2 }} / {{ verification.threshold_uncertain|floatformat:2 }}</div>
+                                </div>
+                                {% if verification.treasure_image and verification.treasure_image.image %}
+                                    <div class="mt-2">
+                                        <div class="text-muted small mb-1">기준 보물 이미지</div>
+                                        <img src="{{ verification.treasure_image.image.url }}" class="img-fluid rounded border reference-photo-thumb" alt="{{ verification.treasure_image.title }}">
+                                    </div>
+                                {% elif verification.reference_photo and verification.reference_photo.image %}
+                                    <div class="mt-2">
+                                        <div class="text-muted small mb-1">기준 사진 썸네일</div>
+                                        <img src="{{ verification.reference_photo.image.url }}" class="img-fluid rounded border reference-photo-thumb" alt="{{ game.treasure.title }} 기준 사진">
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                    {% if claim.claim_image %}
+                        <div class="mt-2">
+                            <div class="text-muted small mb-1">Explorer 제출 사진</div>
+                            <img src="{{ claim.claim_image.url }}" class="img-fluid rounded border my-2" alt="{{ claim.participation.explorer.username }} 발견 신고 이미지">
+                        </div>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <div class="empty-state">접수된 발견 신고가 없습니다.</div>
+            {% endfor %}
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="position-lg-sticky" style="top: 1rem;">
+            <section class="page-section">
+                <h2 class="h4 mb-3">Actions</h2>
+                <div class="d-grid gap-2">
+                    {% if game.status == "ANNOUNCED" or game.status == "IN_PROGRESS" %}
+                        <form method="post" action="{% url 'games:game_complete' game.id %}">{% csrf_token %}<button class="button-treasure w-100" type="submit" onclick="return confirm('퀘스트를 수동 종료할까요?')">퀘스트 수동 종료</button></form>
+                    {% endif %}
+                    {% if game.status == "DRAFT" or game.status == "ANNOUNCED" or game.status == "IN_PROGRESS" %}
+                        <form method="post" action="{% url 'games:game_cancel' game.id %}">{% csrf_token %}<button class="button-danger w-100" type="submit" onclick="return confirm('퀘스트를 취소할까요?')">퀘스트 취소</button></form>
+                    {% endif %}
+                    <a class="button-secondary" href="{% url 'games:game_list' %}">목록으로</a>
+                </div>
+            </section>
+
+            <section id="certificates" class="page-section">
+                <h2 class="h4 mb-3">Voucher</h2>
+                {% if issued_voucher %}
+                    <div class="border-bottom py-2">
+                        {% include "games/includes/status_badge.html" with status="ISSUED" %}
+                        <div class="fw-bold mt-2">{{ issued_voucher.title }}</div>
+                        <div class="small text-muted">Map: {{ issued_voucher.quest_map.title }}</div>
+                        {% if issued_voucher.estimated_value %}
+                            <div class="small text-muted">{{ issued_voucher.estimated_value }}원</div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">아직 퀘스트 맵에 연결된 Voucher가 없습니다.</div>
+                {% endif %}
+
+                <h3 class="h6 mt-3 mb-2">Explorer 성공 인증서</h3>
+                {% for certificate in certificates %}
+                    <div class="border-bottom py-2">
+                        {% include "games/includes/status_badge.html" with status=certificate.status %}
+                        <div><code class="code-chip mt-2">{{ certificate.certificate_code }}</code></div>
+                        <div class="small text-muted">{{ certificate.owner.username }} · {{ certificate.treasure.title }}</div>
+                    </div>
+                {% empty %}
+                    <div class="empty-state">아직 Explorer 성공 인증서가 없습니다.</div>
+                {% endfor %}
+            </section>
+
+            <section class="page-section">
+                <h2 class="h4 mb-3">Event Logs</h2>
+                {% for event in events %}
+                    <div class="border-bottom py-2">
+                        {% include "games/includes/status_badge.html" with status=event.event_type %}
+                        <div class="mt-1">{{ event.message }}</div>
+                        <div class="small text-muted">{{ event.created_at|date:"Y-m-d H:i" }}</div>
+                    </div>
+                {% empty %}
+                    <div class="empty-state">이벤트 로그가 없습니다.</div>
+                {% endfor %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

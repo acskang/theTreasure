@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Treasure Images - theTreasure{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div>
+            <div class="eyebrow">Treasure Images</div>
+            <h1 class="display-6 fw-bold mb-1">보물 이미지 관리</h1>
+            <p class="text-muted mb-0">인증서 생성 전에 보물 기준 이미지를 먼저 등록합니다.</p>
+        </div>
+        <a class="button" href="{% url 'games:treasure_image_create' %}">새 보물 이미지 등록</a>
+    </div>
+</section>
+
+<section class="page-section">
+    <div class="table-responsive table-card-mobile">
+        <table class="table data-table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Title</th>
+                    <th>Linked certificate</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for image in images %}
+                <tr>
+                    <td data-label="Image"><img src="{{ image.image.url }}" alt="{{ image.title }}" class="thumb"></td>
+                    <td data-label="Title"><strong>{{ image.title }}</strong></td>
+                    <td data-label="Linked certificate">
+                        {% if image.certificate_template %}
+                            {{ image.certificate_template.title }}
+                        {% else %}
+                            <span class="text-muted">인증서 생성 가능</span>
+                        {% endif %}
+                    </td>
+                    <td data-label="Created">{{ image.created_at|date:"Y-m-d H:i" }}</td>
+                    <td data-label="Actions">
+                        <a class="button-compact button-secondary" href="{% url 'games:treasure_image_detail' image.id %}">상세</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5"><div class="empty-state">아직 등록된 보물 이미지가 없습니다.</div></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

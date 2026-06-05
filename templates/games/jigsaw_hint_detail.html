@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ template.title }} - 직소퍼즐 힌트{% endblock %}
+
+{% block content %}
+<section class="hero mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div>
+            <div class="eyebrow">Jigsaw Template</div>
+            <h1 class="display-6 fw-bold mb-1">{{ template.title }}</h1>
+            <div class="text-muted">
+                {{ template.grid_size }}x{{ template.grid_size }}
+                {% if template.voucher %} · Voucher: {{ template.voucher.title }}{% endif %}
+                · {{ template.created_at|date:"Y-m-d H:i" }}
+            </div>
+            <div class="mt-2">{% include "games/includes/status_badge.html" with status=template.status %}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+            {% if can_delete_template %}
+                <form method="post" action="{% url 'games:jigsaw_hint_delete' template.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="button-danger" onclick="return confirm('이 보물지도를 삭제할까요? 삭제하면 다시 복구할 수 없습니다.')">삭제</button>
+                </form>
+            {% else %}
+                <span class="status-pill status-SYSTEM">퀘스트 사용 중 · 삭제 불가</span>
+            {% endif %}
+            <a class="button-secondary" href="{% url 'games:jigsaw_hint_list' %}">목록</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-section">
+    <h2 class="h4 mb-3">Template summary</h2>
+    <div class="row g-3">
+        <div class="col-md-3"><div class="stat-card"><div class="label">Voucher</div><div class="fw-bold">{% if template.voucher %}{{ template.voucher.title }}{% else %}-{% endif %}</div></div></div>
+        <div class="col-md-3"><div class="stat-card"><div class="label">Grid</div><div class="value fs-3">{{ template.grid_size }}x{{ template.grid_size }}</div></div></div>
+        <div class="col-md-3"><div class="stat-card"><div class="label">Pieces</div><div class="value fs-3">{{ pieces|length }}</div></div></div>
+        <div class="col-md-3"><div class="stat-card"><div class="label">Status</div><div class="mt-2">{% include "games/includes/status_badge.html" with status=template.status %}</div></div></div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <section class="page-section h-100">
+            <h2 class="h4 mb-3">Image previews</h2>
+            <h3 class="h6">Original image</h3>
+            {% if template.original_image %}
+                <img src="{{ template.original_image.url }}" alt="{{ template.title }} 원본 이미지" class="img-fluid rounded border mb-3">
+            {% endif %}
+
+            <h3 class="h6">Cropped image</h3>
+            {% if template.cropped_image %}
+                <img src="{{ template.cropped_image.url }}" alt="{{ template.title }} 중앙 crop 이미지" class="img-fluid rounded border mb-3">
+            {% else %}
+                <div class="empty-state mb-3">아직 조각이 생성되지 않았습니다.</div>
+            {% endif %}
+
+        </section>
+    </div>
+    <div class="col-lg-8">
+        <section class="page-section">
+            <div class="section-title">
+                <h2 class="h4">Piece grid</h2>
+                <span class="text-muted">저장 시 자동 생성된 조각입니다. 다시 만들려면 삭제 후 새로 업로드하세요.</span>
+            </div>
+            {% if pieces %}
+                <div class="jigsaw-grid" style="grid-template-columns: repeat({{ template.grid_size }}, minmax(0, 1fr));">
+                    {% for piece in pieces %}
+                        <div class="jigsaw-piece jigsaw-piece--covered" data-jigsaw-cover data-jigsaw-cover-key="quest-map-piece-{{ piece.id }}" data-jigsaw-piece-id="{{ piece.id }}">
+                            <img src="{{ piece.image.url }}" alt="조각 {{ piece.piece_index }} row {{ piece.row }} col {{ piece.col }}">
+                            <div class="jigsaw-cover" aria-hidden="true"></div>
+                            <button class="jigsaw-cover-button" type="button" aria-pressed="false" aria-label="조각 {{ piece.piece_index }} 열기">Open</button>
+                            <button class="jigsaw-confirm-button" type="button" aria-label="조각 {{ piece.piece_index }} 확정">Confirm</button>
+                            <span class="small d-block mt-1">#{{ piece.piece_index }} · r{{ piece.row }} c{{ piece.col }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    조각이 없습니다. 새 보물지도 만들기에서 이미지를 다시 업로드하세요.
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
